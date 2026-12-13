@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bimbel Madani - Zona Literasi</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Quicksand & Nunito (Huruf sangat jelas untuk anak SD), Playfair Display (Teks Logo MADANI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Playfair+Display:wght@700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+
+    <!-- Konfigurasi Font & Warna Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Quicksand', 'Nunito', 'sans-serif'],
+                        'body': ['Nunito', 'Quicksand', 'sans-serif'],
+                        'serif-logo': ['"Playfair Display"', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        madani: {
+                            DEFAULT: '#6D28D9',
+                            dark: '#4C1D95',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Gaya Khusus Tema Buku & Kreativitas + Animasi Ringan -->
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(135deg, #FFFBEB 0%, #E0F2FE 52%, #CCFBF1 100%);
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        /* Animasi Muncul Kartu */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Animasi Getar Ringan saat Jawaban Salah */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Animasi Sorotan Emas untuk Bantuan (Hint) */
+        @keyframes pulseHint {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+                transform: scale(1.08);
+            }
+        }
+        .pulse-hint {
+            animation: pulseHint 1.1s ease-in-out infinite;
+            background-color: #FEF08A !important;
+            border-color: #F59E0B !important;
+            color: #92400E !important;
+            z-index: 10;
+        }
+
+        /* Animasi Bintang Bergiliran di Layar Hasil */
+        @keyframes starBounce {
+            0% { opacity: 0; transform: scale(0) rotate(-30deg); }
+            60% { opacity: 1; transform: scale(1.25) rotate(10deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+        .star-animate {
+            opacity: 0;
+            animation: starBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Animasi Mengambang Halus */
+        @keyframes floatSoft {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSoft 3s ease-in-out infinite;
+        }
+
+        /* Papan Word Search: Mencegah scroll layar HP saat menyeret huruf */
+        #ws-grid {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Kanvas Konfeti */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="text-slate-700 selection:bg-sky-200 selection:text-sky-900 flex flex-col">
+
+    <!-- Kanvas Konfeti Kemenangan -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- =========================================================================
+         HEADER ATAS (LOGO RESMI BIMBEL MADANI HANYA 1 KALI DI SINI!)
+    ========================================================================== -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-3 z-10">
+        <!-- Logo Resmi Bimbel Madani (Satu-satunya di seluruh aplikasi) -->
+        <button onclick="handleLogoClick()" class="flex items-center gap-3 group text-left focus:outline-none">
+            <div class="w-12 h-12 rounded-xl shadow-md shadow-purple-200 group-hover:scale-105 transition-transform border-2 border-white overflow-hidden shrink-0">
+                <!-- SVG Inline Logo Resmi Bimbel Madani -->
+                <svg viewBox="0 0 64 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Bimbel Madani">
+                    <defs>
+                        <linearGradient id="madaniBgLit" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#6D28D9"/>
+                            <stop offset="100%" stop-color="#4C1D95"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="64" height="64" rx="10" fill="url(#madaniBgLit)"/>
+                    <!-- Tulang Tengah Buku Vertikal Tipis Tinggi -->
+                    <rect x="31.1" y="7" width="1.8" height="34" rx="0.9" fill="#FFFFFF"/>
+                    <!-- 3 Bilah Halaman Kiri -->
+                    <g fill="#FFFFFF">
+                        <path d="M23.5 11 L29.6 21 L29.6 40.5 L23.5 31.5 Z"/>
+                        <path d="M17.5 13.5 L21.8 17.8 L21.8 32.5 L28.5 41 L25.8 41 L17.5 33.6 Z"/>
+                        <path d="M11.2 16.5 L15.7 19.2 L15.7 34.4 L24.8 41.3 L21.6 41.3 L11.2 35.5 Z"/>
+                    </g>
+                    <!-- 3 Bilah Halaman Kanan (Simetris) -->
+                    <g fill="#FFFFFF" transform="translate(64, 0) scale(-1, 1)">
+                        <path d="M23.5 11 L29.6 21 L29.6 40.5 L23.5 31.5 Z"/>
+                        <path d="M17.5 13.5 L21.8 17.8 L21.8 32.5 L28.5 41 L25.8 41 L17.5 33.6 Z"/>
+                        <path d="M11.2 16.5 L15.7 19.2 L15.7 34.4 L24.8 41.3 L21.6 41.3 L11.2 35.5 Z"/>
+                    </g>
+                    <!-- Teks Serif Tebal MADANI -->
+                    <text x="32" y="55.5" text-anchor="middle" fill="#FFFFFF" font-family="'Playfair Display', Georgia, serif" font-weight="800" font-size="10" letter-spacing="0.7">MADANI</text>
+                </svg>
+            </div>
+            <div>
+                <div class="font-display font-bold text-lg sm:text-2xl text-slate-800 leading-tight">
+                    Bimbel Madani
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-teal-700">
+                    Zona Literasi • Khusus Siswa Madani
+                </div>
+            </div>
+        </button>
+
+        <!-- Tombol Aksi Kanan Header -->
+        <div class="flex items-center gap-2">
+            <button id="btn-header-menu" onclick="openExitModal()"
+                class="hidden bg-white hover:bg-sky-50 text-sky-700 border-2 border-sky-200 border-b-4 active:border-b-0 active:translate-y-1 rounded-2xl px-3.5 py-2 font-display font-bold text-sm transition-all">
+                ⬅ Menu Utama
+            </button>
+            <button id="btn-sound" onclick="toggleSound()" aria-label="Matikan atau nyalakan suara"
+                class="bg-white hover:bg-amber-50 text-amber-700 border-2 border-amber-200 border-b-4 active:border-b-0 active:translate-y-1 rounded-2xl px-3.5 py-2 flex items-center gap-1.5 font-display font-bold text-sm transition-all">
+                <span id="sound-icon" class="text-base">🔊</span>
+                <span id="sound-label" class="hidden sm:inline">Suara: ON</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Kontainer Utama -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 sm:py-6 flex flex-col justify-center z-10">
+
+        <!-- =========================================================
+             LAYAR 1: MENU UTAMA (TANPA LOGO DUPLIKAT)
+        ========================================================== -->
+        <section id="screen-menu" class="animate-pop-in space-y-6">
+            <!-- Kartu Sapaan Ceria -->
+            <div class="bg-white/95 rounded-3xl p-6 sm:p-8 shadow-xl shadow-sky-100/80 border-2 border-sky-100 text-center relative overflow-hidden">
+                <div class="absolute -top-8 -left-8 w-28 h-28 bg-amber-100/80 rounded-full pointer-events-none"></div>
+                <div class="absolute -bottom-8 -right-8 w-32 h-32 bg-teal-100/80 rounded-full pointer-events-none"></div>
+
+                <div class="relative z-10">
+                    <div class="text-4xl sm:text-5xl mb-2 animate-float">📚✏️✨</div>
+                    <h1 class="font-display font-bold text-3xl sm:text-4xl text-slate-800 mb-2">
+                        Zona Literasi
+                    </h1>
+                    <p class="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto font-semibold">
+                        Ayo bermain kata, berburu huruf, dan jadi jagoan Bahasa Indonesia! Pilih level sesuai kelasmu di bawah ini ya!
+                    </p>
+                </div>
+            </div>
+
+            <!-- 3 Kartu Pilihan Level -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+
+                <!-- Level 1: Kelas 1-2 (Biru Langit) -->
+                <button onclick="startLevel1()"
+                    class="text-left bg-white hover:bg-sky-50/70 rounded-3xl p-6 border-2 border-sky-300 border-b-4 active:border-b-0 active:translate-y-1 flex flex-col justify-between group transition-all shadow-md shadow-sky-100">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                🔤
+                            </span>
+                            <span class="font-display text-xs font-bold uppercase tracking-wider bg-sky-500 text-white px-3 py-1 rounded-full">
+                                Level 1 • Kelas 1–2
+                            </span>
+                        </div>
+                        <h2 class="font-display font-bold text-2xl text-slate-800 mb-1.5">
+                            Susun Huruf Acak
+                        </h2>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            Menyusun huruf acak jadi kata benda & nama hewan sederhana dengan bantuan gambar. (10 Soal)
+                        </p>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-bold text-sky-700 bg-sky-50 rounded-xl px-3 py-1.5 mb-3">
+                            <span>Rekor Bintang:</span>
+                            <span id="best-stars-level1" class="tracking-widest text-sm">☆☆☆</span>
+                        </div>
+                        <div class="w-full py-2.5 px-4 bg-sky-500 group-hover:bg-sky-600 text-white font-display font-bold rounded-2xl text-center transition-colors">
+                            Mulai Bermain ▶
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Level 2: Kelas 3-4 (Hijau Toska) -->
+                <button onclick="startLevel2()"
+                    class="text-left bg-white hover:bg-teal-50/70 rounded-3xl p-6 border-2 border-teal-300 border-b-4 active:border-b-0 active:translate-y-1 flex flex-col justify-between group transition-all shadow-md shadow-teal-100">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-14 h-14 rounded-2xl bg-teal-100 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                🔍
+                            </span>
+                            <span class="font-display text-xs font-bold uppercase tracking-wider bg-teal-500 text-white px-3 py-1 rounded-full">
+                                Level 2 • Kelas 3–4
+                            </span>
+                        </div>
+                        <h2 class="font-display font-bold text-2xl text-slate-800 mb-1.5">
+                            Cari Kata (Word Search)
+                        </h2>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            Temukan 6 kata tersembunyi di papan huruf 8×8 sesuai tema dengan cara seret atau klik!
+                        </p>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-bold text-teal-700 bg-teal-50 rounded-xl px-3 py-1.5 mb-3">
+                            <span>Rekor Bintang:</span>
+                            <span id="best-stars-level2" class="tracking-widest text-sm">☆☆☆</span>
+                        </div>
+                        <div class="w-full py-2.5 px-4 bg-teal-500 group-hover:bg-teal-600 text-white font-display font-bold rounded-2xl text-center transition-colors">
+                            Mulai Berburu ▶
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Level 3: Kelas 5-6 (Kuning / Oranye Hangat) -->
+                <button onclick="startLevel3()"
+                    class="text-left bg-white hover:bg-amber-50/70 rounded-3xl p-6 border-2 border-amber-300 border-b-4 active:border-b-0 active:translate-y-1 flex flex-col justify-between group transition-all shadow-md shadow-amber-100">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                📖
+                            </span>
+                            <span class="font-display text-xs font-bold uppercase tracking-wider bg-amber-500 text-white px-3 py-1 rounded-full">
+                                Level 3 • Kelas 5–6
+                            </span>
+                        </div>
+                        <h2 class="font-display font-bold text-2xl text-slate-800 mb-1.5">
+                            Kuis Sinonim, Antonim & Ejaan
+                        </h2>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            Pilihan ganda seputar persamaan kata, lawan kata, dan kata baku sesuai KBBI/EYD. (10 Soal)
+                        </p>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-bold text-amber-700 bg-amber-50 rounded-xl px-3 py-1.5 mb-3">
+                            <span>Rekor Bintang:</span>
+                            <span id="best-stars-level3" class="tracking-widest text-sm">☆☆☆</span>
+                        </div>
+                        <div class="w-full py-2.5 px-4 bg-amber-500 group-hover:bg-amber-600 text-white font-display font-bold rounded-2xl text-center transition-colors">
+                            Mulai Kuis ▶
+                        </div>
+                    </div>
+                </button>
+
+            </div>
+        </section>
+
+        <!-- =========================================================
+             LAYAR 2: LEVEL 1 — SUSUN HURUF ACAK (KELAS 1–2)
+        ========================================================== -->
+        <section id="screen-level1" class="hidden space-y-5">
+            <!-- Bar Progres & Skor -->
+            <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-sky-100 flex flex-wrap items-center justify-between gap-3">
+                <span class="font-display font-bold text-xs sm:text-sm bg-sky-100 text-sky-800 px-3.5 py-1.5 rounded-full">
+                    Level 1 • Susun Huruf Acak
+                </span>
+                <div class="flex-1 min-w-[150px] max-w-xs mx-auto">
+                    <div class="flex justify-between items-center text-xs sm:text-sm font-bold text-slate-600 mb-1">
+                        <span>Progres</span>
+                        <span id="l1-progress-text" class="text-sky-700">Soal 1 dari 10</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-sky-100 rounded-full overflow-hidden p-0.5">
+                        <div id="l1-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-teal-400 rounded-full transition-all duration-500" style="width: 10%;"></div>
+                    </div>
+                </div>
+                <div class="bg-amber-100 border-2 border-amber-300 text-amber-800 font-display font-bold px-4 py-1.5 rounded-2xl flex items-center gap-1.5 text-sm sm:text-base">
+                    <span>⭐</span>
+                    <span id="l1-score">0</span>
+                </div>
+            </div>
+
+            <!-- Kartu Soal Susun Kata -->
+            <div id="l1-card" class="bg-white rounded-3xl p-5 sm:p-8 shadow-xl border-2 border-sky-100 text-center animate-pop-in">
+                <!-- Emoji & Petunjuk -->
+                <div class="inline-flex flex-col items-center bg-sky-50/80 border-2 border-dashed border-sky-200 rounded-3xl px-8 py-4 mb-5">
+                    <div id="l1-emoji" class="text-6xl sm:text-7xl mb-2 select-none">🐱</div>
+                    <p id="l1-hint-text" class="font-bold text-slate-700 text-base sm:text-lg max-w-md">
+                        Hewan berbulu lembut yang suka mengeong
+                    </p>
+                </div>
+
+                <!-- Slot Kotak Jawaban -->
+                <div id="l1-slots" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-6 min-h-[64px]">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <!-- Tombol Huruf Acak -->
+                <div id="l1-letters" class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-6 min-h-[64px]">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <!-- Pesan Umpan Balik Ringan -->
+                <div id="l1-feedback" class="hidden mb-5 rounded-2xl p-4 border-2 font-display font-bold text-base sm:text-lg animate-pop-in">
+                    <!-- Pesan benar / salah -->
+                </div>
+
+                <!-- Tombol Aksi: Ulangi Huruf, Bantuan, & Lanjut -->
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="l1-btn-reset" onclick="resetL1Slots()"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold px-5 py-2.5 rounded-2xl transition-all">
+                        🔄 Ulangi Huruf
+                    </button>
+                    <button id="l1-btn-hint" onclick="useL1Hint()"
+                        class="bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold px-5 py-2.5 rounded-2xl transition-all">
+                        💡 Bantuan
+                    </button>
+                    <button id="l1-btn-next" onclick="nextL1Question()"
+                        class="hidden bg-emerald-500 hover:bg-emerald-600 text-white border-2 border-emerald-600 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold text-lg px-8 py-2.5 rounded-2xl transition-all">
+                        Lanjut ➡
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             LAYAR 3: LEVEL 2 — CARI KATA / WORD SEARCH 8×8 (KELAS 3–4)
+        ========================================================== -->
+        <section id="screen-level2" class="hidden space-y-5">
+            <!-- Bar Progres & Skor -->
+            <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-teal-100 flex flex-wrap items-center justify-between gap-3">
+                <span class="font-display font-bold text-xs sm:text-sm bg-teal-100 text-teal-800 px-3.5 py-1.5 rounded-full">
+                    Level 2 • Cari Kata 8×8
+                </span>
+                <div class="flex-1 min-w-[150px] max-w-xs mx-auto">
+                    <div class="flex justify-between items-center text-xs sm:text-sm font-bold text-slate-600 mb-1">
+                        <span id="l2-theme-label" class="text-teal-700">Tema: Buah Segar</span>
+                        <span id="l2-progress-text" class="text-teal-700">Kata 0 dari 6</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-teal-100 rounded-full overflow-hidden p-0.5">
+                        <div id="l2-progress-bar" class="h-full bg-gradient-to-r from-teal-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="bg-amber-100 border-2 border-amber-300 text-amber-800 font-display font-bold px-4 py-1.5 rounded-2xl flex items-center gap-1.5 text-sm sm:text-base">
+                    <span>⭐</span>
+                    <span id="l2-score">0</span>
+                </div>
+            </div>
+
+            <!-- Pilihan Ganti Tema Cepat -->
+            <div class="bg-white rounded-2xl p-3 shadow-xs border-2 border-teal-100 flex flex-wrap items-center justify-center gap-2" id="l2-theme-tabs">
+                <!-- Diisi via JS -->
+            </div>
+
+            <!-- Area Utama Word Search: Grid 8×8 + Daftar Kata -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Papan Grid 8×8 -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-5 shadow-xl border-2 border-teal-100">
+                    <div class="text-xs sm:text-sm font-bold text-slate-500 text-center mb-3">
+                        👆 <strong>Seret</strong> huruf lurus (mendatar/menurun) atau <strong>klik huruf awal lalu klik huruf akhir</strong>!
+                    </div>
+                    <div id="ws-grid" class="grid grid-cols-8 gap-1 sm:gap-1.5 max-w-[420px] mx-auto">
+                        <!-- 64 sel huruf dirender via JS -->
+                    </div>
+                </div>
+
+                <!-- Panel Daftar 6 Kata & Tombol Bantuan -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-5 shadow-xl border-2 border-teal-100 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display font-bold text-xl text-slate-800">Daftar Kata Target</h3>
+                        <button onclick="useL2Hint()"
+                            class="bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold text-sm px-4 py-2 rounded-xl transition-all">
+                            💡 Bantuan
+                        </button>
+                    </div>
+
+                    <!-- Pesan Petunjuk Bantuan -->
+                    <div id="l2-hint-msg" class="hidden bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-2xl p-3 text-sm font-bold animate-pop-in">
+                        <!-- Diisi saat tombol Bantuan diklik -->
+                    </div>
+
+                    <!-- Daftar 6 Kata -->
+                    <div id="l2-word-list" class="grid grid-cols-2 gap-2.5">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             LAYAR 4: LEVEL 3 — KUIS SINONIM, ANTONIM & EJAAN BAKU
+        ========================================================== -->
+        <section id="screen-level3" class="hidden space-y-5">
+            <!-- Bar Progres & Skor -->
+            <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-amber-100 flex flex-wrap items-center justify-between gap-3">
+                <span class="font-display font-bold text-xs sm:text-sm bg-amber-100 text-amber-800 px-3.5 py-1.5 rounded-full">
+                    Level 3 • Kuis Literasi KBBI
+                </span>
+                <div class="flex-1 min-w-[150px] max-w-xs mx-auto">
+                    <div class="flex justify-between items-center text-xs sm:text-sm font-bold text-slate-600 mb-1">
+                        <span>Progres</span>
+                        <span id="l3-progress-text" class="text-amber-700">Soal 1 dari 10</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-amber-100 rounded-full overflow-hidden p-0.5">
+                        <div id="l3-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-400 rounded-full transition-all duration-500" style="width: 10%;"></div>
+                    </div>
+                </div>
+                <div class="bg-amber-100 border-2 border-amber-300 text-amber-800 font-display font-bold px-4 py-1.5 rounded-2xl flex items-center gap-1.5 text-sm sm:text-base">
+                    <span>⭐</span>
+                    <span id="l3-score">0</span>
+                </div>
+            </div>
+
+            <!-- Kartu Soal Kuis Level 3 -->
+            <div id="l3-card" class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-amber-100 animate-pop-in">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <span id="l3-cat-badge" class="font-display font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full bg-sky-100 text-sky-800">
+                        Sinonim
+                    </span>
+                    <button id="l3-btn-hint" onclick="useL3Hint()"
+                        class="bg-amber-100 hover:bg-amber-200 disabled:opacity-50 text-amber-800 border-2 border-amber-300 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold text-xs sm:text-sm px-4 py-1.5 rounded-xl transition-all">
+                        💡 Bantuan 50:50
+                    </button>
+                </div>
+
+                <!-- Teks Pertanyaan -->
+                <h2 id="l3-question" class="font-display font-bold text-xl sm:text-2xl text-slate-800 text-center leading-snug mb-6">
+                    Memuat pertanyaan...
+                </h2>
+
+                <!-- 4 Pilihan Jawaban -->
+                <div id="l3-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <!-- Kotak Penjelasan Singkat -->
+                <div id="l3-feedback" class="hidden mt-6 rounded-2xl p-5 border-2 animate-pop-in">
+                    <div class="flex items-start gap-3.5">
+                        <div id="l3-fb-icon" class="text-3xl sm:text-4xl shrink-0">🎉</div>
+                        <div class="flex-1">
+                            <h3 id="l3-fb-title" class="font-display font-bold text-lg sm:text-xl mb-1">
+                                Hebat Sekali!
+                            </h3>
+                            <p id="l3-fb-exp" class="text-sm sm:text-base font-semibold leading-relaxed">
+                                Penjelasan singkat akan tampil di sini.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                        <button id="l3-btn-next" onclick="nextL3Question()"
+                            class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white border-2 border-amber-600 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold text-base sm:text-lg px-8 py-3 rounded-2xl transition-all">
+                            Lanjut ke Soal Berikutnya ➡
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             LAYAR 5: HASIL AKHIR (TANPA LOGO DUPLIKAT)
+        ========================================================== -->
+        <section id="screen-result" class="hidden">
+            <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border-2 border-sky-200 text-center animate-pop-in max-w-2xl mx-auto">
+                <div class="text-5xl sm:text-6xl mb-3 animate-float">🏆</div>
+
+                <!-- 3 Bintang Besar Beranimasi -->
+                <div id="result-stars" class="flex items-center justify-center gap-3 sm:gap-5 mb-4">
+                    <!-- Dirender via JS -->
+                </div>
+
+                <h2 id="result-title" class="font-display font-bold text-2xl sm:text-4xl text-slate-800 mb-2">
+                    Luar Biasa Hebat!
+                </h2>
+                <p id="result-message" class="text-slate-600 text-base sm:text-lg font-semibold mb-7 max-w-md mx-auto">
+                    Kamu jagoan literasi Bahasa Indonesia! Terus semangat membaca dan berlatih ya!
+                </p>
+
+                <!-- Statistik Ringkas -->
+                <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto mb-8">
+                    <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5">
+                        <div class="text-xs font-bold text-sky-700 uppercase mb-1">Skor Total</div>
+                        <div id="result-score" class="font-display font-bold text-2xl sm:text-3xl text-sky-800">0</div>
+                    </div>
+                    <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5">
+                        <div id="result-stat-label" class="text-xs font-bold text-emerald-700 uppercase mb-1">Benar</div>
+                        <div id="result-stat-val" class="font-display font-bold text-2xl sm:text-3xl text-emerald-800">0 / 10</div>
+                    </div>
+                    <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5">
+                        <div class="text-xs font-bold text-amber-700 uppercase mb-1">Bantuan</div>
+                        <div id="result-hints" class="font-display font-bold text-2xl sm:text-3xl text-amber-800">0×</div>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <button onclick="replayCurrentLevel()"
+                        class="w-full sm:w-auto flex-1 bg-teal-500 hover:bg-teal-600 text-white border-2 border-teal-600 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold text-lg px-8 py-3.5 rounded-2xl transition-all">
+                        🔄 Main Lagi
+                    </button>
+                    <button onclick="goToMenu()"
+                        class="w-full sm:w-auto flex-1 bg-sky-500 hover:bg-sky-600 text-white border-2 border-sky-600 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold text-lg px-8 py-3.5 rounded-2xl transition-all">
+                        🏠 Ganti Level
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Rapi & Tipis -->
+    <footer class="w-full text-center py-4 text-xs sm:text-sm text-slate-500 font-semibold z-10">
+        © Bimbel Madani • Game Edukasi Literasi Khusus Siswa-Siswi Bimbel Madani
+    </footer>
+
+    <!-- Modal Konfirmasi Keluar (Pengganti confirm() bawaan browser) -->
+    <div id="exit-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border-2 border-sky-100 text-center animate-pop-in">
+            <div class="text-4xl mb-3">📚</div>
+            <h3 class="font-display font-bold text-xl text-slate-800 mb-2">Kembali ke Menu Utama?</h3>
+            <p class="text-slate-600 text-sm font-semibold mb-6">
+                Permainan di sesi ini belum selesai. Yakin ingin keluar dan ganti level?
+            </p>
+            <div class="flex gap-3">
+                <button onclick="closeExitModal()"
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold py-2.5 rounded-2xl transition-all">
+                    Lanjut Main
+                </button>
+                <button onclick="confirmExitToMenu()"
+                    class="flex-1 bg-amber-400 hover:bg-amber-500 text-white border-2 border-amber-500 border-b-4 active:border-b-0 active:translate-y-1 font-display font-bold py-2.5 rounded-2xl transition-all">
+                    Ya, Keluar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         LOGIKA JAVASCRIPT & BANK SOAL LITERASI BIMBEL MADANI
+    ========================================================================== -->
+    <script>
+        /* =========================================================================
+         * 1. BANK_SUSUN_KATA (LEVEL 1: KELAS 1–2 - SUSUN HURUF ACAK)
+         * =========================================================================
+         * Panduan menambah kata baru:
+         * { kata: "KATA_KAPITAL", emoji: "🐱", petunjuk: "Kalimat petunjuk singkat" }
+         * Disarankan panjang kata 4–6 huruf tanpa spasi agar mudah disusun anak.
+         * ========================================================================= */
+        const BANK_SUSUN_KATA = [
+            { kata: "KUCING", emoji: "🐱", petunjuk: "Hewan berbulu lembut yang suka mengeong" },
+            { kata: "BUKU",   emoji: "📚", petunjuk: "Benda berisi halaman bacaan dan pelajaran" },
+            { kata: "APEL",   emoji: "🍎", petunjuk: "Buah berwarna merah yang manis dan renyah" },
+            { kata: "RUMAH",  emoji: "🏠", petunjuk: "Tempat tinggal kita bersama keluarga" },
+            { kata: "GAJAH",  emoji: "🐘", petunjuk: "Hewan besar yang memiliki belalai panjang" },
+            { kata: "PENSIL", emoji: "✏️", petunjuk: "Alat tulis yang bisa dihapus jika salah" },
+            { kata: "BALON",  emoji: "🎈", petunjuk: "Mainan warna-warni berisi udara yang bisa terbang" },
+            { kata: "IKAN",   emoji: "🐟", petunjuk: "Hewan bersirip yang hidup di dalam air" },
+            { kata: "BOLA",   emoji: "⚽", petunjuk: "Benda bulat yang ditendang saat bermain sepak bola" },
+            { kata: "MEJA",   emoji: "🪑", petunjuk: "Perabot berkaki empat tempat meletakkan buku" },
+            { kata: "BEBEK",  emoji: "🦆", petunjuk: "Hewan berparuh lebar yang suka berenang di kolam" },
+            { kata: "BUNGA",  emoji: "🌸", petunjuk: "Bagian tumbuhan yang harum dan berwarna indah" },
+            { kata: "MOBIL",  emoji: "🚗", petunjuk: "Kendaraan beroda empat di jalan raya" },
+            { kata: "TOPI",   emoji: "🧢", petunjuk: "Dipakai di kepala agar terlindung dari panas matahari" },
+            { kata: "ROTI",   emoji: "🍞", petunjuk: "Makanan lembut dari tepung untuk sarapan pagi" },
+            { kata: "PAYUNG", emoji: "☂️", petunjuk: "Alat pelindung tubuh saat turun hujan" }
+        ];
+
+        /* =========================================================================
+         * 2. TEMA_CARI_KATA (LEVEL 2: KELAS 3–4 - WORD SEARCH 8×8)
+         * =========================================================================
+         * Panduan menambah tema baru:
+         * - Setiap tema berisi 6 kata huruf KAPITAL (panjang 4–7 huruf tanpa spasi).
+         * ========================================================================= */
+        const TEMA_CARI_KATA = [
+            {
+                id: "buah",
+                nama: "Buah Segar",
+                emoji: "🍉",
+                kataList: [
+                    { kata: "APEL",   emoji: "🍎" },
+                    { kata: "MANGGA", emoji: "🥭" },
+                    { kata: "PISANG", emoji: "🍌" },
+                    { kata: "JERUK",  emoji: "🍊" },
+                    { kata: "ANGGUR", emoji: "🍇" },
+                    { kata: "MELON",  emoji: "🍈" }
+                ]
+            },
+            {
+                id: "sekolah",
+                nama: "Alat Sekolah",
+                emoji: "🎒",
+                kataList: [
+                    { kata: "BUKU",   emoji: "📘" },
+                    { kata: "PENSIL", emoji: "✏️" },
+                    { kata: "SPIDOL", emoji: "🖍️" },
+                    { kata: "KERTAS", emoji: "📄" },
+                    { kata: "PAPAN",  emoji: "📋" },
+                    { kata: "KAPUR",  emoji: " Chalk" .trim() ? "🖍️" : "🖍️" }
+                ]
+            },
+            {
+                id: "profesi",
+                nama: "Profesi Hebat",
+                emoji: "👩‍⚕️",
+                kataList: [
+                    { kata: "DOKTER", emoji: "🩺" },
+                    { kata: "GURU",   emoji: "👩‍🏫" },
+                    { kata: "POLISI", emoji: "👮" },
+                    { kata: "PILOT",  emoji: "✈️" },
+                    { kata: "KOKI",   emoji: "👨‍🍳" },
+                    { kata: "PETANI", emoji: "🌾" }
+                ]
+            },
+            {
+                id: "hewan",
+                nama: "Dunia Hewan",
+                emoji: "🦁",
+                kataList: [
+                    { kata: "SINGA",   emoji: "🦁" },
+                    { kata: "GAJAH",   emoji: "🐘" },
+                    { kata: "JERAPAH", emoji: "🦒" },
+                    { kata: "KELINCI", emoji: "🐇" },
+                    { kata: "PANDA",   emoji: "🐼" },
+                    { kata: "RUSA",    emoji: "🦌" }
+                ]
+            }
+        ];
+
+        // Warna pastel permanen untuk 6 kata yang ditemukan di papan 8×8
+        const WS_FOUND_COLORS = [
+            "bg-teal-200 text-teal-900 border-teal-400",
+            "bg-amber-200 text-amber-900 border-amber-400",
+            "bg-sky-200 text-sky-900 border-sky-400",
+            "bg-pink-200 text-pink-900 border-pink-400",
+            "bg-emerald-200 text-emerald-900 border-emerald-400",
+            "bg-violet-200 text-violet-900 border-violet-400"
+        ];
+
+        /* =========================================================================
+         * 3. BANK_KUIS_LITERASI (LEVEL 3: KELAS 5–6 - SINONIM, ANTONIM & EJAAN BAKU)
+         * =========================================================================
+         * Panduan menambah soal baru:
+         * {
+         *   kategori    : "Sinonim" | "Antonim" | "Ejaan Baku",
+         *   pertanyaan  : "Teks pertanyaan",
+         *   pilihan     : ["Opsi A", "Opsi B", "Opsi C", "Opsi D"],
+         *   jawabanBenar: 0 (indeks jawaban benar 0..3),
+         *   penjelasan  : "Arti kata atau alasan ejaan baku sesuai KBBI."
+         * }
+         * ========================================================================= */
+        const BANK_KUIS_LITERASI = [
+            // --- SINONIM (Persamaan Kata) ---
+            {
+                kategori: "Sinonim",
+                pertanyaan: "Apa sinonim (persamaan kata) dari kata 'INDAH'?",
+                pilihan: ["Elok", "Kusam", "Buruk", "Kasar"],
+                jawabanBenar: 0,
+                penjelasan: "Sinonim 'indah' adalah 'elok', 'cantik', atau 'molek' yang berarti enak dipandang mata."
+            },
+            {
+                kategori: "Sinonim",
+                pertanyaan: "Persamaan kata (sinonim) dari 'PINTAR' adalah...",
+                pilihan: ["Malas", "Cerdas", "Lambat", "Lupa"],
+                jawabanBenar: 1,
+                penjelasan: "'Pintar' bersinonim dengan 'cerdas' atau 'pandai', yaitu cepat mengerti dan berakal tajam."
+            },
+            {
+                kategori: "Sinonim",
+                pertanyaan: "Sinonim dari kata 'GEMBIRA' adalah...",
+                pilihan: ["Sedih", "Kecewa", "Riang", "Marah"],
+                jawabanBenar: 2,
+                penjelasan: "'Gembira' memiliki arti yang sama dengan 'riang' atau 'senang hati'."
+            },
+            {
+                kategori: "Sinonim",
+                pertanyaan: "Persamaan kata dari 'HEWAN' dalam istilah ilmiah adalah...",
+                pilihan: ["Flora", "Fauna", "Fosil", "Alam"],
+                jawabanBenar: 1,
+                penjelasan: "'Fauna' berarti dunia hewan, sedangkan 'flora' berarti dunia tumbuhan."
+            },
+            {
+                kategori: "Sinonim",
+                pertanyaan: "Apa sinonim dari kata 'BERANI'?",
+                pilihan: ["Gagah", "Takut", "Gentar", "Ragu"],
+                jawabanBenar: 0,
+                penjelasan: "'Berani' bersinonim dengan 'gagah' atau 'pemberani', yaitu tidak takut menghadapi tantangan."
+            },
+            {
+                kategori: "Sinonim",
+                pertanyaan: "Sinonim yang tepat untuk kata 'RAMAH' adalah...",
+                pilihan: ["Sombong", "Kaku", "Santun", "Jutek"],
+                jawabanBenar: 2,
+                penjelasan: "'Ramah' bersinonim dengan 'santun' atau 'akrab', yaitu baik hati dan manis tutur bahasanya."
+            },
+            {
+                kategori: "Sinonim",
+                pertanyaan: "Persamaan kata dari 'CEPAT' adalah...",
+                pilihan: ["Tangkas", "Lamban", "Pelan", "Santai"],
+                jawabanBenar: 0,
+                penjelasan: "'Tangkas' berarti cepat, cekatan, dan sigap dalam bergerak atau bertindak."
+            },
+
+            // --- ANTONIM (Lawan Kata) ---
+            {
+                kategori: "Antonim",
+                pertanyaan: "Apa antonim (lawan kata) dari 'RAJIN'?",
+                pilihan: ["Tekun", "Giat", "Malas", "Cepat"],
+                jawabanBenar: 2,
+                penjelasan: "Lawan kata 'rajin' adalah 'malas', yaitu tidak mau bekerja atau belajar."
+            },
+            {
+                kategori: "Antonim",
+                pertanyaan: "Lawan kata (antonim) dari 'HEMAT' adalah...",
+                pilihan: ["Boros", "Irit", "Cermat", "Tabung"],
+                jawabanBenar: 0,
+                penjelasan: "'Hemat' artinya berhati-hati menggunakan uang, sedangkan lawannya 'boros' berarti berlebih-lebihan."
+            },
+            {
+                kategori: "Antonim",
+                pertanyaan: "Apa antonim dari kata 'MODERN'?",
+                pilihan: ["Canggih", "Baru", "Tradisional", "Maju"],
+                jawabanBenar: 2,
+                penjelasan: "'Modern' berarti terbaru/mutakhir, sedangkan lawannya 'tradisional' bersifat turun-temurun."
+            },
+            {
+                kategori: "Antonim",
+                pertanyaan: "Lawan kata dari 'JUJUR' adalah...",
+                pilihan: ["Benar", "Bohong", "Adil", "Tulus"],
+                jawabanBenar: 1,
+                penjelasan: "'Jujur' berarti berkata sesuai kenyataan, lawannya adalah 'bohong' atau 'dusta'."
+            },
+            {
+                kategori: "Antonim",
+                pertanyaan: "Antonim dari kata 'TINGGI' adalah...",
+                pilihan: ["Besar", "Panjang", "Rendah", "Lebar"],
+                jawabanBenar: 2,
+                penjelasan: "Lawan kata 'tinggi' adalah 'rendah' (atau 'pendek' untuk ukuran benda/orang)."
+            },
+            {
+                kategori: "Antonim",
+                pertanyaan: "Lawan kata dari 'RAMAI' adalah...",
+                pilihan: ["Bising", "Penuh", "Sepi", "Meriah"],
+                jawabanBenar: 2,
+                penjelasan: "'Ramai' berarti banyak orang dan riuh, sedangkan lawannya 'sepi' berarti sunyi dan lengang."
+            },
+            {
+                kategori: "Antonim",
+                pertanyaan: "Apa antonim dari kata 'GELAP'?",
+                pilihan: ["Suram", "Terang", "Redup", "Kelam"],
+                jawabanBenar: 1,
+                penjelasan: "Lawan kata 'gelap' (tidak ada cahaya) adalah 'terang' (bercahaya)."
+            },
+
+            // --- EJAAN BAKU (KBBI / EYD) ---
+            {
+                kategori: "Ejaan Baku",
+                pertanyaan: "Manakah penulisan kata BAKU yang benar sesuai KBBI?",
+                pilihan: ["Apotik", "Apotek", "Apoteek", "Apotyk"],
+                jawabanBenar: 1,
+                penjelasan: "Menurut KBBI, bentuk bakunya adalah 'Apotek' (pakai huruf e), bukan 'apotik'."
+            },
+            {
+                kategori: "Ejaan Baku",
+                pertanyaan: "Pilih penulisan kata BAKU yang tepat sesuai KBBI!",
+                pilihan: ["Aktifitas", "Aktivitas", "Aktivietas", "Aktipitas"],
+                jawabanBenar: 1,
+                penjelasan: "Kata serapan yang baku di KBBI adalah 'Aktivitas' (menggunakan huruf v), sedangkan kata sifatnya 'aktif'."
+            },
+            {
+                kategori: "Ejaan Baku",
+                pertanyaan: "Manakah ejaan BAKU yang benar untuk kata berikut?",
+                pilihan: ["Nasehat", "Nasihat", "Nashiat", "Nasiat"],
+                jawabanBenar: 1,
+                penjelasan: "Bentuk baku di KBBI adalah 'Nasihat' (memakai huruf i), bukan 'nasehat'."
+            },
+            {
+                kategori: "Ejaan Baku",
+                pertanyaan: "Penulisan kata BAKU yang benar sesuai KBBI adalah...",
+                pilihan: ["Praktek", "Praktik", "Prakteek", "Peraktek"],
+                jawabanBenar: 1,
+                penjelasan: "Menurut KBBI, penulisan yang baku adalah 'Praktik' (memakai huruf i), contohnya: praktik dokter."
+            },
+            {
+                kategori: "Ejaan Baku",
+                pertanyaan: "Manakah penulisan kata BAKU yang tepat di bawah ini?",
+                pilihan: ["Resiko", "Risiko", "Risikoo", "Riziko"],
+                jawabanBenar: 1,
+                penjelasan: "Bentuk baku sesuai KBBI adalah 'Risiko' (memakai huruf i), bukan 'resiko'."
+            },
+            {
+                kategori: "Ejaan Baku",
+                pertanyaan: "Pilih penulisan kata BAKU yang benar sesuai KBBI!",
+                pilihan: ["Ijasah", "Ijazah", "Ijasaa", "Izajah"],
+                jawabanBenar: 1,
+                penjelasan: "Penulisan baku menurut KBBI adalah 'Ijazah' (menggunakan huruf z), bukan 'ijasah'."
+            },
+            {
+                kategori: "Ejaan Baku",
+                pertanyaan: "Manakah ejaan BAKU yang benar untuk olahragawan?",
+                pilihan: ["Atlit", "Atlet", "Atleet", "Ateliet"],
+                jawabanBenar: 1,
+                penjelasan: "Bentuk baku di KBBI adalah 'Atlet' (memakai huruf e), bukan 'atlit'."
+            },
+            {
+                kategori: "Ejaan Baku",
+                pertanyaan: "Penulisan kata BAKU yang tepat untuk berdiri berderet menunggu giliran adalah...",
+                pilihan: ["Antri", "Antre", "Antree", "Hantri"],
+                jawabanBenar: 1,
+                penjelasan: "Menurut KBBI, bentuk bakunya adalah 'Antre' (diakhiri huruf e), bukan 'antri'."
+            }
+        ];
+
+        /* =========================================================================
+         * 4. STATE GLOBAL, AUDIO WEB AUDIO API, & REKOR LOCALSTORAGE
+         * ========================================================================= */
+        let activeLevel = null; // 'level1' | 'level2' | 'level3'
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        const STORAGE_KEY = 'bimbel_madani_zona_literasi_stars_v1';
+
+        function loadBestStars() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : { level1: 0, level2: 0, level3: 0 };
+            } catch (e) {
+                return { level1: 0, level2: 0, level3: 0 };
+            }
+        }
+
+        function saveBestStars(lvl, stars) {
+            try {
+                const data = loadBestStars();
+                if (stars > (data[lvl] || 0)) {
+                    data[lvl] = stars;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                }
+            } catch (e) {}
+            updateMenuStarsUI();
+        }
+
+        function updateMenuStarsUI() {
+            const data = loadBestStars();
+            ['level1', 'level2', 'level3'].forEach(lvl => {
+                const el = document.getElementById(`best-stars-${lvl}`);
+                if (!el) return;
+                const count = data[lvl] || 0;
+                el.textContent = '★'.repeat(count) + '☆'.repeat(3 - count);
+                el.className = count > 0 ? 'tracking-widest text-sm text-amber-500' : 'tracking-widest text-sm text-slate-400';
+            });
+        }
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, duration, type = 'sine', offset = 0, vol = 0.13) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const now = audioCtx.currentTime + offset;
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            } catch (e) {}
+        }
+
+        function playSFX(type) {
+            if (!soundEnabled) return;
+            if (type === 'click') {
+                playTone(540, 0.06, 'sine', 0, 0.08);
+            } else if (type === 'hint') {
+                playTone(720, 0.12, 'triangle', 0, 0.12);
+                playTone(960, 0.16, 'triangle', 0.09, 0.12);
+            } else if (type === 'correct') {
+                playTone(523.25, 0.12, 'triangle', 0, 0.16);
+                playTone(659.25, 0.12, 'triangle', 0.1, 0.16);
+                playTone(783.99, 0.24, 'triangle', 0.2, 0.18);
+            } else if (type === 'wrong') {
+                playTone(300, 0.15, 'sine', 0, 0.11);
+                playTone(250, 0.2, 'sine', 0.13, 0.11);
+            } else if (type === 'win') {
+                playTone(523.25, 0.14, 'triangle', 0, 0.16);
+                playTone(659.25, 0.14, 'triangle', 0.12, 0.16);
+                playTone(783.99, 0.14, 'triangle', 0.24, 0.16);
+                playTone(1046.50, 0.45, 'triangle', 0.36, 0.2);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'Suara: ON' : 'Suara: OFF';
+            if (soundEnabled) playSFX('click');
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function showScreen(screenId) {
+            ['screen-menu', 'screen-level1', 'screen-level2', 'screen-level3', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const headerMenuBtn = document.getElementById('btn-header-menu');
+            const isPlaying = ['screen-level1', 'screen-level2', 'screen-level3'].includes(screenId);
+            headerMenuBtn.classList.toggle('hidden', !isPlaying);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* =========================================================================
+         * 5. LOGIKA LEVEL 1: SUSUN HURUF ACAK (KELAS 1–2)
+         * ========================================================================= */
+        let l1Questions = [];
+        let l1Index = 0;
+        let l1Score = 0;
+        let l1Correct = 0;
+        let l1HintsUsed = 0;
+        let l1Solved = false;
+        let l1Pool = [];   // [{ id, char, used }]
+        let l1Slots = [];  // [null | { poolId, char, locked }]
+
+        function startLevel1() {
+            playSFX('click');
+            stopConfetti();
+            activeLevel = 'level1';
+            l1Questions = shuffleArray(BANK_SUSUN_KATA).slice(0, 10);
+            l1Index = 0;
+            l1Score = 0;
+            l1Correct = 0;
+            l1HintsUsed = 0;
+
+            document.getElementById('l1-score').textContent = '0';
+            showScreen('screen-level1');
+            renderL1Question();
+        }
+
+        function renderL1Question() {
+            l1Solved = false;
+            const q = l1Questions[l1Index];
+            const total = l1Questions.length;
+
+            document.getElementById('l1-progress-text').textContent = `Soal ${l1Index + 1} dari ${total}`;
+            document.getElementById('l1-progress-bar').style.width = `${((l1Index + 1) / total) * 100}%`;
+            document.getElementById('l1-emoji').textContent = q.emoji;
+            document.getElementById('l1-hint-text').textContent = q.petunjuk;
+
+            // Buat huruf acak (pastikan tidak persis sama dengan kata asli)
+            const chars = q.kata.split('');
+            let shuffled = shuffleArray(chars);
+            let tries = 0;
+            while (shuffled.join('') === q.kata && tries < 10) {
+                shuffled = shuffleArray(chars);
+                tries++;
+            }
+
+            l1Pool = shuffled.map((ch, i) => ({ id: i, char: ch, used: false }));
+            l1Slots = new Array(chars.length).fill(null);
+
+            document.getElementById('l1-feedback').classList.add('hidden');
+            document.getElementById('l1-btn-next').classList.add('hidden');
+            document.getElementById('l1-btn-reset').classList.remove('hidden');
+            document.getElementById('l1-btn-hint').classList.remove('hidden');
+
+            renderL1Board();
+        }
+
+        function renderL1Board() {
+            const slotsEl = document.getElementById('l1-slots');
+            const lettersEl = document.getElementById('l1-letters');
+
+            slotsEl.innerHTML = '';
+            l1Slots.forEach((slot, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                if (slot) {
+                    const lockedStyle = slot.locked
+                        ? 'bg-amber-100 border-amber-400 text-amber-900 cursor-default'
+                        : 'bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-900 border-b-4 active:border-b-0 active:translate-y-1';
+                    btn.className = `w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 font-display font-bold text-2xl sm:text-3xl flex items-center justify-center transition-all ${lockedStyle}`;
+                    btn.textContent = slot.char;
+                    btn.onclick = () => {
+                        if (!l1Solved && !slot.locked) removeL1FromSlot(idx);
+                    };
+                } else {
+                    btn.className = 'w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50/50 text-sky-300 font-display font-bold text-xl flex items-center justify-center';
+                    btn.textContent = '_';
+                    btn.disabled = true;
+                }
+                slotsEl.appendChild(btn);
+            });
+
+            lettersEl.innerHTML = '';
+            l1Pool.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.disabled = item.used || l1Solved;
+                btn.onclick = () => pickL1Letter(item.id);
+                btn.className = item.used
+                    ? 'w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-2 border-slate-200 bg-slate-100 text-slate-300 font-display font-bold text-2xl sm:text-3xl opacity-40 cursor-not-allowed'
+                    : 'w-12 h-14 sm:w-14 sm:h-16 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 border-b-4 active:border-b-0 active:translate-y-1 text-slate-800 font-display font-bold text-2xl sm:text-3xl shadow-xs transition-all';
+                btn.textContent = item.char;
+                lettersEl.appendChild(btn);
+            });
+        }
+
+        function pickL1Letter(poolId) {
+            if (l1Solved) return;
+            const emptyIdx = l1Slots.findIndex(s => s === null);
+            if (emptyIdx === -1) return;
+
+            const item = l1Pool.find(p => p.id === poolId);
+            if (!item || item.used) return;
+
+            playSFX('click');
+            item.used = true;
+            l1Slots[emptyIdx] = { poolId: item.id, char: item.char, locked: false };
+            renderL1Board();
+
+            // Jika semua slot terisi, otomatis cek jawaban
+            if (l1Slots.every(s => s !== null)) {
+                setTimeout(checkL1Answer, 250);
+            }
+        }
+
+        function removeL1FromSlot(slotIdx) {
+            const slot = l1Slots[slotIdx];
+            if (!slot || slot.locked) return;
+            playSFX('click');
+            const item = l1Pool.find(p => p.id === slot.poolId);
+            if (item) item.used = false;
+            l1Slots[slotIdx] = null;
+            document.getElementById('l1-feedback').classList.add('hidden');
+            renderL1Board();
+        }
+
+        function resetL1Slots() {
+            if (l1Solved) return;
+            playSFX('click');
+            l1Slots.forEach((slot, idx) => {
+                if (slot && !slot.locked) {
+                    const item = l1Pool.find(p => p.id === slot.poolId);
+                    if (item) item.used = false;
+                    l1Slots[idx] = null;
+                }
+            });
+            document.getElementById('l1-feedback').classList.add('hidden');
+            renderL1Board();
+        }
+
+        function useL1Hint() {
+            if (l1Solved) return;
+            const q = l1Questions[l1Index];
+            const targetChars = q.kata.split('');
+
+            // Cari slot paling kiri yang masih kosong atau salah
+            let targetIdx = -1;
+            for (let i = 0; i < targetChars.length; i++) {
+                if (!l1Slots[i] || l1Slots[i].char !== targetChars[i]) {
+                    targetIdx = i;
+                    break;
+                }
+            }
+            if (targetIdx === -1) return;
+
+            playSFX('hint');
+            l1HintsUsed++;
+
+            // Jika slot tersebut berisi huruf salah, kembalikan dulu ke pool
+            if (l1Slots[targetIdx]) {
+                const oldItem = l1Pool.find(p => p.id === l1Slots[targetIdx].poolId);
+                if (oldItem) oldItem.used = false;
+                l1Slots[targetIdx] = null;
+            }
+
+            const neededChar = targetChars[targetIdx];
+            // Cari huruf yang dibutuhkan di pool yang belum dipakai
+            let poolItem = l1Pool.find(p => !p.used && p.char === neededChar);
+
+            // Jika huruf tersebut sedang dipakai di slot lain yang tidak terkunci, pindahkan
+            if (!poolItem) {
+                for (let j = 0; j < l1Slots.length; j++) {
+                    if (l1Slots[j] && !l1Slots[j].locked && l1Slots[j].char === neededChar) {
+                        poolItem = l1Pool.find(p => p.id === l1Slots[j].poolId);
+                        l1Slots[j] = null;
+                        break;
+                    }
+                }
+            }
+
+            if (poolItem) {
+                poolItem.used = true;
+                l1Slots[targetIdx] = { poolId: poolItem.id, char: poolItem.char, locked: true };
+            }
+
+            renderL1Board();
+            if (l1Slots.every(s => s !== null)) {
+                setTimeout(checkL1Answer, 250);
+            }
+        }
+
+        function checkL1Answer() {
+            if (l1Solved) return;
+            const q = l1Questions[l1Index];
+            const attempt = l1Slots.map(s => s ? s.char : '').join('');
+            const fb = document.getElementById('l1-feedback');
+
+            if (attempt === q.kata) {
+                l1Solved = true;
+                l1Score += 100;
+                l1Correct++;
+                document.getElementById('l1-score').textContent = l1Score;
+                playSFX('correct');
+
+                fb.className = 'mb-5 rounded-2xl p-4 border-2 bg-emerald-50 border-emerald-300 text-emerald-800 font-display font-bold text-base sm:text-lg animate-pop-in';
+                fb.textContent = `🎉 Hebat! ${q.kata} benar! (+100 Poin)`;
+                fb.classList.remove('hidden');
+
+                document.getElementById('l1-btn-reset').classList.add('hidden');
+                document.getElementById('l1-btn-hint').classList.add('hidden');
+                const nextBtn = document.getElementById('l1-btn-next');
+                nextBtn.textContent = (l1Index === l1Questions.length - 1) ? 'Lihat Hasil 🏆' : 'Lanjut ➡';
+                nextBtn.classList.remove('hidden');
+                renderL1Board();
+            } else {
+                playSFX('wrong');
+                const slotsEl = document.getElementById('l1-slots');
+                slotsEl.classList.remove('animate-shake');
+                void slotsEl.offsetWidth;
+                slotsEl.classList.add('animate-shake');
+
+                fb.className = 'mb-5 rounded-2xl p-4 border-2 bg-amber-50 border-amber-300 text-amber-900 font-display font-bold text-sm sm:text-base animate-pop-in';
+                fb.textContent = 'Ups, susunannya belum tepat. Klik huruf di atas untuk memperbaiki atau pakai Bantuan ya!';
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function nextL1Question() {
+            playSFX('click');
+            if (l1Index < l1Questions.length - 1) {
+                l1Index++;
+                renderL1Question();
+            } else {
+                showResultScreen('level1', l1Score, `${l1Correct} / ${l1Questions.length}`, 'Kata Benar', l1HintsUsed, l1Correct / l1Questions.length);
+            }
+        }
+
+        /* =========================================================================
+         * 6. LOGIKA LEVEL 2: CARI KATA / WORD SEARCH 8×8 (KELAS 3–4)
+         * ========================================================================= */
+        const WS_SIZE = 8;
+        let wsThemeIndex = 0;
+        let wsGrid = [];          // 8x8 huruf
+        let wsPlacements = [];    // [{ kata, emoji, cells: [{r,c}], found, colorClass }]
+        let wsScore = 0;
+        let wsHintsUsed = 0;
+        let wsIsDragging = false;
+        let wsStartCell = null;   // {r, c}
+        let wsCurrentSelection = []; // [{r, c}]
+        let wsTapStart = null;    // Untuk mode Tap-to-Tap
+
+        function startLevel2(themeIdx = null) {
+            playSFX('click');
+            stopConfetti();
+            activeLevel = 'level2';
+            wsThemeIndex = (themeIdx !== null) ? themeIdx : Math.floor(Math.random() * TEMA_CARI_KATA.length);
+            wsScore = 0;
+            wsHintsUsed = 0;
+            wsTapStart = null;
+            wsCurrentSelection = [];
+
+            document.getElementById('l2-score').textContent = '0';
+            document.getElementById('l2-hint-msg').classList.add('hidden');
+            showScreen('screen-level2');
+            renderL2ThemeTabs();
+            generateWordSearchBoard(TEMA_CARI_KATA[wsThemeIndex]);
+        }
+
+        function renderL2ThemeTabs() {
+            const tabsEl = document.getElementById('l2-theme-tabs');
+            tabsEl.innerHTML = '';
+            TEMA_CARI_KATA.forEach((t, idx) => {
+                const isActive = idx === wsThemeIndex;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => startLevel2(idx);
+                btn.className = isActive
+                    ? 'bg-teal-500 text-white border-2 border-teal-600 font-display font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl shadow-xs'
+                    : 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-2 border-teal-200 font-display font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl transition-colors';
+                btn.textContent = `${t.emoji} ${t.nama}`;
+                tabsEl.appendChild(btn);
+            });
+        }
+
+        // Generator Grid 8×8 dengan retry agar 100% selalu berhasil menempatkan 6 kata
+        function generateWordSearchBoard(theme) {
+            document.getElementById('l2-theme-label').textContent = `Tema: ${theme.nama}`;
+            const wordsSorted = [...theme.kataList].sort((a, b) => b.kata.length - a.kata.length);
+            let success = false;
+            let grid = [];
+            let placements = [];
+
+            for (let attempt = 0; attempt < 120 && !success; attempt++) {
+                grid = Array.from({ length: WS_SIZE }, () => Array(WS_SIZE).fill(''));
+                placements = [];
+                let allPlaced = true;
+
+                for (let wIdx = 0; wIdx < wordsSorted.length; wIdx++) {
+                    const item = wordsSorted[wIdx];
+                    const word = item.kata;
+                    let placed = false;
+
+                    for (let tries = 0; tries < 80; tries++) {
+                        const horizontal = Math.random() < 0.5;
+                        const maxR = horizontal ? WS_SIZE - 1 : WS_SIZE - word.length;
+                        const maxC = horizontal ? WS_SIZE - word.length : WS_SIZE - 1;
+                        const r0 = Math.floor(Math.random() * (maxR + 1));
+                        const c0 = Math.floor(Math.random() * (maxC + 1));
+
+                        let canPlace = true;
+                        const cells = [];
+                        for (let k = 0; k < word.length; k++) {
+                            const r = horizontal ? r0 : r0 + k;
+                            const c = horizontal ? c0 + k : c0;
+                            if (grid[r][c] !== '' && grid[r][c] !== word[k]) {
+                                canPlace = false;
+                                break;
+                            }
+                            cells.push({ r, c });
+                        }
+
+                        if (canPlace) {
+                            cells.forEach((pos, k) => { grid[pos.r][pos.c] = word[k]; });
+                            placements.push({
+                                kata: word,
+                                emoji: item.emoji,
+                                cells,
+                                found: false,
+                                colorClass: WS_FOUND_COLORS[wIdx % WS_FOUND_COLORS.length]
+                            });
+                            placed = true;
+                            break;
+                        }
+                    }
+
+                    if (!placed) {
+                        allPlaced = false;
+                        break;
+                    }
+                }
+                if (allPlaced) success = true;
+            }
+
+            // Fallback deterministik jika retry acak gagal (jaminan 100% berhasil)
+            if (!success) {
+                grid = Array.from({ length: WS_SIZE }, () => Array(WS_SIZE).fill(''));
+                placements = [];
+                wordsSorted.forEach((item, idx) => {
+                    const cells = [];
+                    for (let k = 0; k < item.kata.length; k++) {
+                        grid[idx][k] = item.kata[k];
+                        cells.push({ r: idx, c: k });
+                    }
+                    placements.push({
+                        kata: item.kata,
+                        emoji: item.emoji,
+                        cells,
+                        found: false,
+                        colorClass: WS_FOUND_COLORS[idx % WS_FOUND_COLORS.length]
+                    });
+                });
+            }
+
+            // Isi sel kosong dengan huruf acak A–Z
+            const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            for (let r = 0; r < WS_SIZE; r++) {
+                for (let c = 0; c < WS_SIZE; c++) {
+                    if (grid[r][c] === '') {
+                        grid[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
+                    }
+                }
+            }
+
+            wsGrid = grid;
+            wsPlacements = placements;
+            updateL2Progress();
+            renderWSGrid();
+            renderL2WordList();
+        }
+
+        function renderWSGrid() {
+            const gridEl = document.getElementById('ws-grid');
+            gridEl.innerHTML = '';
+
+            for (let r = 0; r < WS_SIZE; r++) {
+                for (let c = 0; c < WS_SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.id = `ws-cell-${r}-${c}`;
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+                    cell.className = 'aspect-square rounded-xl border-2 border-teal-100 bg-teal-50/40 font-display font-bold text-lg sm:text-xl text-slate-800 flex items-center justify-center cursor-pointer transition-all select-none';
+                    cell.textContent = wsGrid[r][c];
+                    gridEl.appendChild(cell);
+                }
+            }
+
+            applyWSVisualStates();
+        }
+
+        function renderL2WordList() {
+            const listEl = document.getElementById('l2-word-list');
+            listEl.innerHTML = '';
+
+            wsPlacements.forEach(p => {
+                const item = document.createElement('div');
+                item.className = p.found
+                    ? 'rounded-2xl p-2.5 border-2 border-emerald-300 bg-emerald-50 text-emerald-800 font-display font-bold text-sm sm:text-base flex items-center justify-between line-through opacity-80'
+                    : 'rounded-2xl p-2.5 border-2 border-slate-200 bg-slate-50 text-slate-800 font-display font-bold text-sm sm:text-base flex items-center justify-between';
+                item.innerHTML = `
+                    <span>${p.emoji} ${p.kata}</span>
+                    <span>${p.found ? '✅' : ''}</span>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        function updateL2Progress() {
+            const foundCount = wsPlacements.filter(p => p.found).length;
+            const total = wsPlacements.length;
+            document.getElementById('l2-progress-text').textContent = `Kata ${foundCount} dari ${total}`;
+            document.getElementById('l2-progress-bar').style.width = `${(foundCount / total) * 100}%`;
+        }
+
+        // Hitung sel lurus mendatar atau menurun dari titik awal ke akhir
+        function getStraightLineCells(start, end) {
+            if (!start || !end) return [];
+            const cells = [];
+            if (start.r === end.r) {
+                const minC = Math.min(start.c, end.c);
+                const maxC = Math.max(start.c, end.c);
+                for (let c = minC; c <= maxC; c++) cells.push({ r: start.r, c });
+            } else if (start.c === end.c) {
+                const minR = Math.min(start.r, end.r);
+                const maxR = Math.max(start.r, end.r);
+                for (let r = minR; r <= maxR; r++) cells.push({ r, c: start.c });
+            } else {
+                return [start];
+            }
+            return cells;
+        }
+
+        function applyWSVisualStates() {
+            for (let r = 0; r < WS_SIZE; r++) {
+                for (let c = 0; c < WS_SIZE; c++) {
+                    const el = document.getElementById(`ws-cell-${r}-${c}`);
+                    if (!el) continue;
+
+                    // Pertahankan kelas pulse-hint jika sedang aktif
+                    const hasHint = el.classList.contains('pulse-hint');
+                    let baseClass = 'aspect-square rounded-xl border-2 font-display font-bold text-lg sm:text-xl flex items-center justify-center cursor-pointer transition-all select-none ';
+
+                    // Cek apakah sel bagian dari kata yang sudah ditemukan
+                    const foundPlacement = wsPlacements.find(p => p.found && p.cells.some(pos => pos.r === r && pos.c === c));
+                    const isSelected = wsCurrentSelection.some(pos => pos.r === r && pos.c === c);
+                    const isTapAnchor = wsTapStart && wsTapStart.r === r && wsTapStart.c === c;
+
+                    if (isSelected || isTapAnchor) {
+                        baseClass += 'bg-sky-400 text-white border-sky-500 scale-105 shadow-sm';
+                    } else if (foundPlacement) {
+                        baseClass += foundPlacement.colorClass;
+                    } else {
+                        baseClass += 'border-teal-100 bg-teal-50/40 text-slate-800 hover:bg-teal-100/60';
+                    }
+
+                    el.className = baseClass + (hasHint ? ' pulse-hint' : '');
+                }
+            }
+        }
+
+        function checkWSSelection(cells) {
+            if (!cells || cells.length < 2) return false;
+            const forward = cells.map(p => wsGrid[p.r][p.c]).join('');
+            const backward = [...cells].reverse().map(p => wsGrid[p.r][p.c]).join('');
+
+            const matched = wsPlacements.find(p => !p.found && (p.kata === forward || p.kata === backward));
+            if (matched) {
+                matched.found = true;
+                wsScore += 150;
+                document.getElementById('l2-score').textContent = wsScore;
+                playSFX('correct');
+
+                // Hapus sorotan hint jika kata yang dibantu sudah ketemu
+                document.querySelectorAll('#ws-grid .pulse-hint').forEach(el => el.classList.remove('pulse-hint'));
+                document.getElementById('l2-hint-msg').classList.add('hidden');
+
+                updateL2Progress();
+                renderL2WordList();
+                applyWSVisualStates();
+
+                // Cek apakah semua 6 kata sudah ditemukan
+                if (wsPlacements.every(p => p.found)) {
+                    setTimeout(() => {
+                        const starsRatio = wsHintsUsed <= 1 ? 1.0 : (wsHintsUsed <= 3 ? 0.7 : 0.45);
+                        showResultScreen('level2', wsScore, `${wsPlacements.length} / ${wsPlacements.length}`, 'Kata Ditemukan', wsHintsUsed, starsRatio);
+                    }, 600);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        // Event Pointer (Mendukung Drag & Tap-to-Tap di HP maupun Laptop)
+        const wsGridEl = document.getElementById('ws-grid');
+
+        wsGridEl.addEventListener('pointerdown', (e) => {
+            const cell = e.target.closest('[data-r]');
+            if (!cell) return;
+            const pos = { r: Number(cell.dataset.r), c: Number(cell.dataset.c) };
+            wsIsDragging = true;
+            wsStartCell = pos;
+            wsCurrentSelection = [pos];
+            playSFX('click');
+            applyWSVisualStates();
+        });
+
+        wsGridEl.addEventListener('pointermove', (e) => {
+            if (!wsIsDragging || !wsStartCell) return;
+            const target = document.elementFromPoint(e.clientX, e.clientY);
+            const cell = target ? target.closest('[data-r]') : null;
+            if (!cell) return;
+            const pos = { r: Number(cell.dataset.r), c: Number(cell.dataset.c) };
+            wsCurrentSelection = getStraightLineCells(wsStartCell, pos);
+            applyWSVisualStates();
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (!wsIsDragging) return;
+            wsIsDragging = false;
+
+            if (wsCurrentSelection.length >= 2) {
+                // Mode Seret (Drag) selesai
+                checkWSSelection(wsCurrentSelection);
+                wsTapStart = null;
+            } else if (wsStartCell) {
+                // Mode Klik (Tap-to-Tap)
+                if (!wsTapStart) {
+                    wsTapStart = wsStartCell;
+                } else if (wsTapStart.r === wsStartCell.r && wsTapStart.c === wsStartCell.c) {
+                    wsTapStart = null;
+                } else {
+                    const line = getStraightLineCells(wsTapStart, wsStartCell);
+                    if (line.length >= 2) {
+                        checkWSSelection(line);
+                        wsTapStart = null;
+                    } else {
+                        wsTapStart = wsStartCell;
+                    }
+                }
+            }
+
+            wsCurrentSelection = [];
+            wsStartCell = null;
+            applyWSVisualStates();
+        });
+
+        function useL2Hint() {
+            const unfound = wsPlacements.find(p => !p.found);
+            if (!unfound) return;
+            playSFX('hint');
+            wsHintsUsed++;
+
+            document.querySelectorAll('#ws-grid .pulse-hint').forEach(el => el.classList.remove('pulse-hint'));
+            const firstCell = unfound.cells[0];
+            const el = document.getElementById(`ws-cell-${firstCell.r}-${firstCell.c}`);
+            if (el) el.classList.add('pulse-hint');
+
+            const msg = document.getElementById('l2-hint-msg');
+            msg.textContent = `💡 Huruf pertama kata ${unfound.kata} ada di kotak yang berkedip emas!`;
+            msg.classList.remove('hidden');
+        }
+
+        /* =========================================================================
+         * 7. LOGIKA LEVEL 3: KUIS SINONIM, ANTONIM & EJAAN BAKU (KELAS 5–6)
+         * ========================================================================= */
+        let l3Questions = [];
+        let l3Index = 0;
+        let l3Score = 0;
+        let l3Correct = 0;
+        let l3HintsUsed = 0;
+        let l3Answered = false;
+        let l3HintUsedThisQ = false;
+
+        function startLevel3() {
+            playSFX('click');
+            stopConfetti();
+            activeLevel = 'level3';
+            l3Questions = shuffleArray(BANK_KUIS_LITERASI).slice(0, 10);
+            l3Index = 0;
+            l3Score = 0;
+            l3Correct = 0;
+            l3HintsUsed = 0;
+
+            document.getElementById('l3-score').textContent = '0';
+            showScreen('screen-level3');
+            renderL3Question();
+        }
+
+        function renderL3Question() {
+            l3Answered = false;
+            l3HintUsedThisQ = false;
+            const q = l3Questions[l3Index];
+            const total = l3Questions.length;
+
+            document.getElementById('l3-progress-text').textContent = `Soal ${l3Index + 1} dari ${total}`;
+            document.getElementById('l3-progress-bar').style.width = `${((l3Index + 1) / total) * 100}%`;
+
+            // Badge kategori warna berbeda
+            const catBadge = document.getElementById('l3-cat-badge');
+            catBadge.textContent = q.kategori;
+            if (q.kategori === 'Sinonim') catBadge.className = 'font-display font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full bg-sky-100 text-sky-800';
+            else if (q.kategori === 'Antonim') catBadge.className = 'font-display font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full bg-teal-100 text-teal-800';
+            else catBadge.className = 'font-display font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full bg-amber-100 text-amber-800';
+
+            document.getElementById('l3-btn-hint').disabled = false;
+            document.getElementById('l3-question').textContent = q.pertanyaan;
+            document.getElementById('l3-feedback').classList.add('hidden');
+
+            const optBox = document.getElementById('l3-options');
+            optBox.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.pilihan.forEach((text, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `l3-opt-${idx}`;
+                btn.onclick = () => selectL3Answer(idx);
+                btn.className = 'w-full text-left bg-white hover:bg-amber-50 border-2 border-amber-200 border-b-4 active:border-b-0 active:translate-y-1 rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 transition-all';
+                btn.innerHTML = `
+                    <span class="w-10 h-10 shrink-0 rounded-xl bg-amber-100 text-amber-800 font-display font-bold text-lg flex items-center justify-center">
+                        ${letters[idx]}
+                    </span>
+                    <span class="font-display font-bold text-slate-800 text-lg sm:text-xl">
+                        ${text}
+                    </span>
+                `;
+                optBox.appendChild(btn);
+            });
+        }
+
+        function useL3Hint() {
+            if (l3Answered || l3HintUsedThisQ) return;
+            l3HintUsedThisQ = true;
+            l3HintsUsed++;
+            playSFX('hint');
+            document.getElementById('l3-btn-hint').disabled = true;
+
+            const q = l3Questions[l3Index];
+            const wrongIndices = [0, 1, 2, 3].filter(i => i !== q.jawabanBenar);
+            const toRemove = shuffleArray(wrongIndices).slice(0, 2);
+
+            toRemove.forEach(idx => {
+                const btn = document.getElementById(`l3-opt-${idx}`);
+                if (btn) {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-25', 'line-through', 'pointer-events-none');
+                }
+            });
+        }
+
+        function selectL3Answer(selectedIdx) {
+            if (l3Answered) return;
+            l3Answered = true;
+            document.getElementById('l3-btn-hint').disabled = true;
+
+            const q = l3Questions[l3Index];
+            const isCorrect = selectedIdx === q.jawabanBenar;
+
+            q.pilihan.forEach((_, idx) => {
+                const btn = document.getElementById(`l3-opt-${idx}`);
+                btn.disabled = true;
+                if (idx === q.jawabanBenar) {
+                    btn.className = 'w-full text-left bg-emerald-100 border-2 border-emerald-500 rounded-2xl p-4 sm:p-5 flex items-center gap-3.5';
+                    btn.querySelector('span:first-child').className = 'w-10 h-10 shrink-0 rounded-xl bg-emerald-500 text-white font-display font-bold text-lg flex items-center justify-center';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'w-full text-left bg-amber-100 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 flex items-center gap-3.5';
+                    btn.querySelector('span:first-child').className = 'w-10 h-10 shrink-0 rounded-xl bg-amber-500 text-white font-display font-bold text-lg flex items-center justify-center';
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            const fb = document.getElementById('l3-feedback');
+            const icon = document.getElementById('l3-fb-icon');
+            const title = document.getElementById('l3-fb-title');
+            const exp = document.getElementById('l3-fb-exp');
+            const nextBtn = document.getElementById('l3-btn-next');
+
+            if (isCorrect) {
+                l3Score += 100;
+                l3Correct++;
+                document.getElementById('l3-score').textContent = l3Score;
+                playSFX('correct');
+                fb.className = 'mt-6 rounded-2xl p-5 border-2 bg-emerald-50 border-emerald-300 text-emerald-900 animate-pop-in';
+                icon.textContent = '🎉';
+                title.textContent = 'Benar Sekali! Pintar! (+100 Poin)';
+            } else {
+                playSFX('wrong');
+                fb.className = 'mt-6 rounded-2xl p-5 border-2 bg-amber-50 border-amber-300 text-amber-900 animate-pop-in';
+                icon.textContent = '💡';
+                title.textContent = 'Hampir tepat! Yuk lihat penjelasannya!';
+            }
+
+            exp.textContent = q.penjelasan;
+            nextBtn.textContent = (l3Index === l3Questions.length - 1) ? 'Lihat Hasil 🏆' : 'Lanjut ke Soal Berikutnya ➡';
+            fb.classList.remove('hidden');
+        }
+
+        function nextL3Question() {
+            playSFX('click');
+            if (l3Index < l3Questions.length - 1) {
+                l3Index++;
+                renderL3Question();
+            } else {
+                showResultScreen('level3', l3Score, `${l3Correct} / ${l3Questions.length}`, 'Benar', l3HintsUsed, l3Correct / l3Questions.length);
+            }
+        }
+
+        /* =========================================================================
+         * 8. LAYAR HASIL AKHIR, BINTANG, & KONFETI
+         * ========================================================================= */
+        function showResultScreen(levelKey, totalScore, statVal, statLabel, hintsUsed, ratio) {
+            showScreen('screen-result');
+
+            let stars = 1;
+            let title = "Tetap Semangat Berlatih ya!";
+            let msg = "Kamu sudah berusaha dengan sangat baik! Yuk main lagi agar makin jago Bahasa Indonesia!";
+
+            if (ratio >= 0.8) {
+                stars = 3;
+                title = "Luar Biasa Hebat!";
+                msg = "Keren sekali! Kamu adalah Jagoan Literasi Bimbel Madani! 3 Bintang penuh untukmu!";
+                playSFX('win');
+                startConfetti();
+            } else if (ratio >= 0.5) {
+                stars = 2;
+                title = "Kerja Bagus!";
+                msg = "Kemampuan literasimu sudah hebat! Sedikit lagi menuju 3 bintang penuh!";
+                playSFX('win');
+                startConfetti();
+            } else {
+                playSFX('correct');
+            }
+
+            saveBestStars(levelKey, stars);
+
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-message').textContent = msg;
+            document.getElementById('result-score').textContent = totalScore;
+            document.getElementById('result-stat-label').textContent = statLabel;
+            document.getElementById('result-stat-val').textContent = statVal;
+            document.getElementById('result-hints').textContent = `${hintsUsed}×`;
+
+            const starsContainer = document.getElementById('result-stars');
+            starsContainer.innerHTML = '';
+            for (let i = 1; i <= 3; i++) {
+                const earned = i <= stars;
+                const wrap = document.createElement('div');
+                wrap.className = 'star-animate';
+                wrap.style.animationDelay = `${(i - 1) * 0.2}s`;
+                wrap.innerHTML = `
+                    <svg class="w-16 h-16 sm:w-20 sm:h-20 ${earned ? 'text-amber-400 drop-shadow-md' : 'text-slate-200'}" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+                    </svg>
+                `;
+                starsContainer.appendChild(wrap);
+            }
+        }
+
+        function replayCurrentLevel() {
+            if (activeLevel === 'level1') startLevel1();
+            else if (activeLevel === 'level2') startLevel2();
+            else if (activeLevel === 'level3') startLevel3();
+        }
+
+        function goToMenu() {
+            playSFX('click');
+            stopConfetti();
+            showScreen('screen-menu');
+        }
+
+        /* =========================================================================
+         * 9. MODAL KONFIRMASI KELUAR
+         * ========================================================================= */
+        function handleLogoClick() {
+            const isPlaying = !document.getElementById('btn-header-menu').classList.contains('hidden');
+            if (isPlaying) openExitModal();
+            else goToMenu();
+        }
+
+        function openExitModal() {
+            playSFX('click');
+            document.getElementById('exit-modal').classList.remove('hidden');
+        }
+
+        function closeExitModal() {
+            playSFX('click');
+            document.getElementById('exit-modal').classList.add('hidden');
+        }
+
+        function confirmExitToMenu() {
+            document.getElementById('exit-modal').classList.add('hidden');
+            goToMenu();
+        }
+
+        /* =========================================================================
+         * 10. EFEK KONFETI PERAYAAN (HTML5 CANVAS)
+         * ========================================================================= */
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const ctx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function resizeConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfetti);
+        resizeConfetti();
+
+        function startConfetti() {
+            stopConfetti();
+            const colors = ['#38BDF8', '#14B8A6', '#FACC15', '#F472B6', '#A78BFA', '#FB923C'];
+            confettiParticles = [];
+
+            for (let i = 0; i < 90; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: Math.random() * -confettiCanvas.height,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 3 + 2,
+                    speedX: Math.random() * 2 - 1,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: Math.random() * 6 - 3
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                let active = false;
+
+                confettiParticles.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.rotation += p.rotationSpeed;
+                    if (p.y < confettiCanvas.height + 20) active = true;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+
+                if (active) {
+                    confettiAnimId = requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                }
+            }
+            animate();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+
+        // Inisialisasi rekor bintang di Menu Utama saat halaman dimuat
+        updateMenuStarsUI();
+    </script>
+</body>
+</html>
